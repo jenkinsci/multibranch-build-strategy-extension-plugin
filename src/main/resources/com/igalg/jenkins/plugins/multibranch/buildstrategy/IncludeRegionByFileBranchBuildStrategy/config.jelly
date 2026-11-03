@@ -6,4 +6,7 @@
     <f:entry field="alwaysCompareChangeRequestsWithTarget">
         <f:checkbox title="Always compare change requests with their target"/>
     </f:entry>
+    <f:entry title="Compare branches without previous build with branch" field="compareNewBranchesWith">
+        <f:textbox/>
+    </f:entry>
 </j:jelly>

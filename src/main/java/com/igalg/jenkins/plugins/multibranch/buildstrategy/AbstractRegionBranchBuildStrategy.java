@@ -23,6 +23,8 @@
  */
 package com.igalg.jenkins.plugins.multibranch.buildstrategy;
 
+import edu.umd.cs.findbugs.annotations.CheckForNull;
+import hudson.Util;
 import hudson.plugins.git.GitChangeSet;
 
 import java.util.Collection;
@@ -43,6 +45,8 @@ public abstract class AbstractRegionBranchBuildStrategy extends AbstractBranchBu
 
     private boolean alwaysCompareChangeRequestsWithTarget;
 
+    private String compareNewBranchesWith;
+
     public boolean isAlwaysCompareChangeRequestsWithTarget() {
         return alwaysCompareChangeRequestsWithTarget;
     }
@@ -60,6 +64,24 @@ public abstract class AbstractRegionBranchBuildStrategy extends AbstractBranchBu
     @Override
     boolean compareChangeRequestsWithTarget() {
         return alwaysCompareChangeRequestsWithTarget;
+    }
+
+    /**
+     * @return name of the branch to compare a branch without previous build against, or {@code null}
+     */
+    @CheckForNull
+    public String getCompareNewBranchesWith() {
+        return compareNewBranchesWith;
+    }
+
+    @DataBoundSetter
+    public void setCompareNewBranchesWith(String compareNewBranchesWith) {
+        this.compareNewBranchesWith = Util.fixEmptyAndTrim(compareNewBranchesWith);
+    }
+
+    @Override
+    String getBaseBranchForNewBranches() {
+        return compareNewBranchesWith;
     }
 
     Set<String> getExpressions(List<GitChangeSet> changeSets) {
