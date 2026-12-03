@@ -53,3 +53,23 @@ contain specific phrase in commit message
 This can also be achieved by excluding using a file directly in the repository containing the regions
 
 ![Multibranch build strategy extension](/images/exclusion_file.png "strategy configuration")
+
+### Change requests
+
+By default the first build of a change request (pull request, merge request) is compared with its target branch, and
+every later build with the last built revision. When several jobs build different regions of one repository, a commit
+that touches only one region builds only that job, and the other jobs report no status on the newest commit, even if
+an earlier commit of the change request did touch their regions.
+
+Check _Always compare change requests with their target_ in a region strategy to compare every build of a change
+request with its target branch instead, so each job decides on all the changes of the change request. Branches and
+tags are not affected. With Job DSL:
+
+```groovy
+buildStrategies {
+    includeRegionByFieldBranchBuildStrategy {
+        includedRegions('modules/foo/**')
+        alwaysCompareChangeRequestsWithTarget(true)
+    }
+}
+```

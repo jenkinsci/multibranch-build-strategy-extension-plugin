@@ -31,12 +31,35 @@ import java.util.List;
 import java.util.Set;
 import java.util.logging.Logger;
 
-abstract class AbstractRegionBranchBuildStrategy extends AbstractBranchBuildStrategy {
+import org.kohsuke.stapler.DataBoundSetter;
+
+public abstract class AbstractRegionBranchBuildStrategy extends AbstractBranchBuildStrategy {
 
     private static final Logger LOGGER = Logger.getLogger(AbstractRegionBranchBuildStrategy.class.getName());
 
     protected AbstractRegionBranchBuildStrategy(Strategy strategy) {
         super(strategy);
+    }
+
+    private boolean alwaysCompareChangeRequestsWithTarget;
+
+    public boolean isAlwaysCompareChangeRequestsWithTarget() {
+        return alwaysCompareChangeRequestsWithTarget;
+    }
+
+    /**
+     * @param alwaysCompareChangeRequestsWithTarget {@code true} to compare every build of a change request with its
+     *        target, so that the decision covers all changes of the change request, not only the ones since its last
+     *        build
+     */
+    @DataBoundSetter
+    public void setAlwaysCompareChangeRequestsWithTarget(boolean alwaysCompareChangeRequestsWithTarget) {
+        this.alwaysCompareChangeRequestsWithTarget = alwaysCompareChangeRequestsWithTarget;
+    }
+
+    @Override
+    boolean compareChangeRequestsWithTarget() {
+        return alwaysCompareChangeRequestsWithTarget;
     }
 
     Set<String> getExpressions(List<GitChangeSet> changeSets) {

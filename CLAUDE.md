@@ -57,7 +57,7 @@ BranchBuildStrategy (Jenkins branch-api)
 - Region strategies use Ant-style path matching via `SelectorUtils.matchPath`.
 - Message strategies use Java regex via `Pattern.compile` / `Matcher.find`.
 
-**PR handling:** When `currRevision instanceof ChangeRequestSCMRevision` and there is no prior build (`lastBuiltRevision == null`), the target revision of the PR is used as the base for diff computation.
+**PR handling:** When `currRevision instanceof ChangeRequestSCMRevision` and there is no prior build (`lastBuiltRevision == null`), the target revision of the PR is used as the base for diff computation. Region strategies with `alwaysCompareChangeRequestsWithTarget` set use the target on every PR build, not only the first.
 
 **Error handling convention:** on any exception, `isAutomaticBuild` returns `true` (allow the build) to avoid silently
 suppressing builds due to infrastructure failures.
@@ -82,3 +82,5 @@ The directory is not always the concrete class's own. `ExcludeMessage...` and th
 the two `*ByField` strategies have none: they use the directories of their package-private abstract parents,
 `ExcludeRegionBranchBuildStrategy/` and `IncludeRegionBranchBuildStrategy/`. Check where a view actually lives before
 adding a directory.
+Help for fields shared by all region strategies lives in `AbstractRegionBranchBuildStrategy/`. That class is public
+because Jelly reads field values through JEXL, which can't see a getter declared in a package-private superclass.

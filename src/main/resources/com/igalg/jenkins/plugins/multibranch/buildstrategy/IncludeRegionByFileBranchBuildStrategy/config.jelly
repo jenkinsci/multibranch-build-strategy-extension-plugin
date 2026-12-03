@@ -3,4 +3,7 @@
     <f:entry title="Trigger builds for included regions from inclusion file" field="includeFilePath">
         <f:textbox default=".jenkinsIncludeFile"/>
     </f:entry>
+    <f:entry field="alwaysCompareChangeRequestsWithTarget">
+        <f:checkbox title="Always compare change requests with their target"/>
+    </f:entry>
 </j:jelly>

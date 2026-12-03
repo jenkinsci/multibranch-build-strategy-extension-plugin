@@ -3,4 +3,7 @@
     <f:entry title="Don't trigger build for excluded regions from exclusion file" field="excludeFilePath">
         <f:textbox default=".jenkinsExcludeFile"/>
     </f:entry>
+    <f:entry field="alwaysCompareChangeRequestsWithTarget">
+        <f:checkbox title="Always compare change requests with their target"/>
+    </f:entry>
 </j:jelly>
