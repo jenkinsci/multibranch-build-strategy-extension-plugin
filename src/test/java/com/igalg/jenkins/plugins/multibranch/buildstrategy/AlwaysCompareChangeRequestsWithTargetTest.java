@@ -43,6 +43,30 @@ class AlwaysCompareChangeRequestsWithTargetTest {
         }
     }
 
+    /** A strategy without the option, like the commit message strategy: keeps the default. */
+    static class NoOptionStrategy extends AbstractBranchBuildStrategy {
+        NoOptionStrategy() {
+            super(Strategy.INCLUDED);
+        }
+
+        @Override
+        Set<String> getPatterns(SCMFileSystem fileSystem) {
+            return Collections.singleton("frontend/**");
+        }
+
+        @Override
+        Set<String> getExpressions(List<GitChangeSet> changeSets) {
+            Set<String> paths = new java.util.HashSet<>();
+            changeSets.forEach(c -> c.getAffectedFiles().forEach(f -> paths.add(f.getPath())));
+            return paths;
+        }
+
+        @Override
+        boolean shouldRunBuild(Set<String> patterns, Set<String> expressions, boolean isChangeRequest) {
+            return expressions.contains("frontend/app.js");
+        }
+    }
+
     @Mock
     SCMHead head;
 
@@ -139,6 +163,20 @@ class AlwaysCompareChangeRequestsWithTargetTest {
 
             assertFalse(build);
             helper.verify(() -> BranchBuildStrategyHelper.getGitChangeSetList(fileSystem, head, lastBuiltRevision));
+        }
+    }
+
+    @Test
+    void should_compareWithLastBuild_when_strategyHasNoOption() {
+        NoOptionStrategy strategy = new NoOptionStrategy();
+        lenient().when(changeRequestRevision.getTarget()).thenReturn(targetRevision);
+
+        try (MockedStatic<BranchBuildStrategyHelper> helper = mockHelper(changeRequestRevision)) {
+            boolean build = strategy.isAutomaticBuild(source, head, changeRequestRevision, lastBuiltRevision, null, listener);
+
+            assertFalse(build);
+            helper.verify(() -> BranchBuildStrategyHelper.getGitChangeSetList(fileSystem, head, lastBuiltRevision));
+            helper.verify(() -> BranchBuildStrategyHelper.getGitChangeSetList(fileSystem, head, targetRevision), never());
         }
     }
 
