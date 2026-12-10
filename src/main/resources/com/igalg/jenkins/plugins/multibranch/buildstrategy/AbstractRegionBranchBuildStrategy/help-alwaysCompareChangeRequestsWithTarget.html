@@ -1,0 +1,9 @@
+<div>
+    Applies to change requests (pull requests, merge requests) only.<br/>
+    By default the first build of a change request compares its changes with the target branch, and every later build
+    compares them with the last built revision. A commit that does not touch the regions is then not built, even if an
+    earlier commit of the same change request did touch them, so the newest commit gets no build status from this job.<br/>
+    When checked, every build of a change request compares with the target branch, so the decision covers all changes of
+    the change request. Use it when several jobs build different regions of one repository and each of them must report
+    on the newest commit.
+</div>

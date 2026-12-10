@@ -3,4 +3,7 @@
     <f:entry title="Trigger builds for included regions" field="includedRegions">
         <f:textarea/>
     </f:entry>
+    <f:entry field="alwaysCompareChangeRequestsWithTarget">
+        <f:checkbox title="Always compare change requests with their target"/>
+    </f:entry>
 </j:jelly>

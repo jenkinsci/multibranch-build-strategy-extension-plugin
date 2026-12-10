@@ -90,9 +90,10 @@ public abstract class AbstractBranchBuildStrategy extends BranchBuildStrategy {
                 return build;
             }
 
-            // If this is the first build of a change request, compare against the target.
-            if (lastBuiltRevision == null && isChangeRequest) {
-                lastBuiltRevision = ((ChangeRequestSCMRevision) currRevision).getTarget();
+            // If this is the first build of a change request, or the strategy asks for it on every build,
+            // compare against the target.
+            if (isChangeRequest && (lastBuiltRevision == null || compareChangeRequestsWithTarget())) {
+                lastBuiltRevision = ((ChangeRequestSCMRevision<?>) currRevision).getTarget();
             }
 
             // collect all changes from previous build
@@ -115,6 +116,14 @@ public abstract class AbstractBranchBuildStrategy extends BranchBuildStrategy {
             // we don't want to cancel builds on unexpected exception
             return true;
         }
+    }
+
+    /**
+     * Whether every build of a change request is compared with the change request's target,
+     * not only the first one. By default later builds are compared with the last built revision.
+     */
+    boolean compareChangeRequestsWithTarget() {
+        return false;
     }
 
     @VisibleForTesting
