@@ -3,6 +3,7 @@ package com.igalg.jenkins.plugins.multibranch.buildstrategy;
 import static com.igalg.jenkins.plugins.multibranch.buildstrategy.BranchBuildStrategyHelper.findMergeBaseRevision;
 import static com.igalg.jenkins.plugins.multibranch.buildstrategy.BranchBuildStrategyHelper.mergeBase;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
@@ -12,9 +13,11 @@ import static org.mockito.Mockito.never;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +47,9 @@ class BranchBuildStrategyHelperMergeBaseTest {
 
     @TempDir
     private File directory;
+
+    @TempDir
+    private File cacheDirectory;
 
     @Mock
     private GitSCMSource source;
@@ -172,10 +178,46 @@ class BranchBuildStrategyHelperMergeBaseTest {
         assertNull(revision);
     }
 
+    @Test
+    void should_fetchBaseBranch_when_missingInCache() throws Exception {
+        // given: the cache of the branch has only the feature branch
+        try (Git cache = Git.cloneRepository().setURI(directory.toURI().toString()).setDirectory(cacheDirectory)
+                .setBranchesToClone(List.of("refs/heads/feature")).setBranch("feature").call()) {
+            assertFalse(cache.getRepository().getObjectDatabase().has(masterTip));
+            SCMRevisionImpl baseRevision = new SCMRevisionImpl(new GitBranchSCMHead("master"), masterTip.name());
+            givenFileSystemOf(featureTip, cache.getRepository());
+            given(source.fetch(new GitBranchSCMHead("master"), listener)).willReturn(baseRevision);
+            given(source.build(new GitBranchSCMHead("master"), baseRevision)).willAnswer(invocation -> {
+                cache.fetch().setRefSpecs("refs/heads/master:refs/remotes/origin/master").call();
+                return null;
+            });
+
+            // when
+            SCMRevision revision = findMergeBaseRevision(source, head, fileSystem, "master", owner, listener);
+
+            // then
+            assertEquals(new SCMRevisionImpl(head, forkPoint.name()), revision);
+        }
+    }
+
+    @Test
+    void should_returnNull_when_defaultBranchUnknown() throws Exception {
+        // when
+        SCMRevision revision = findMergeBaseRevision(source, head, fileSystem, "@default", owner, listener);
+
+        // then
+        assertNull(revision);
+        then(source).should(never()).fetch(any(SCMHead.class), any(TaskListener.class));
+    }
+
     private void givenFileSystemOf(ObjectId commit) throws Exception {
+        givenFileSystemOf(commit, git.getRepository());
+    }
+
+    private void givenFileSystemOf(ObjectId commit, Repository repository) throws Exception {
         given(fileSystem.getRevision()).willReturn(new SCMRevisionImpl(head, commit.name()));
         given(fileSystem.invoke(any())).willAnswer(invocation ->
-                invocation.<GitSCMFileSystem.FSFunction<?>>getArgument(0).invoke(git.getRepository()));
+                invocation.<GitSCMFileSystem.FSFunction<?>>getArgument(0).invoke(repository));
     }
 
     private RevCommit commit(String message) throws Exception {

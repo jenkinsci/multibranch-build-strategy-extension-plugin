@@ -179,4 +179,30 @@ class AbstractBranchBuildStrategyNewBranchTest {
             helper.verify(() -> BranchBuildStrategyHelper.getGitChangeSetList(fileSystem, head, target));
         }
     }
+
+    @Test
+    void should_compareAgainstTarget_when_changeRequestBuiltBeforeAndAlwaysCompareWithTargetSet() {
+        // given
+        ChangeRequestSCMRevision<?> changeRequest = mock(ChangeRequestSCMRevision.class);
+        SCMRevision target = mock(SCMRevisionImpl.class);
+        given(changeRequest.getTarget()).willReturn(target);
+        given(source.build(head, changeRequest)).willReturn(scm);
+        TestBranchBuildStrategy strategy = new TestBranchBuildStrategy("master") {
+            @Override
+            boolean compareChangeRequestsWithTarget() {
+                return true;
+            }
+        };
+
+        try (MockedStatic<BranchBuildStrategyHelper> helper = mockStatic(BranchBuildStrategyHelper.class)) {
+            helper.when(() -> BranchBuildStrategyHelper.buildSCMFileSystem(source, head, changeRequest, scm, owner)).thenReturn(fileSystem);
+
+            // when
+            strategy.isAutomaticBuild(source, head, changeRequest, lastBuiltRevision, null, listener);
+
+            // then
+            helper.verify(() -> BranchBuildStrategyHelper.findMergeBaseRevision(any(), any(), any(), any(), any(), any()), never());
+            helper.verify(() -> BranchBuildStrategyHelper.getGitChangeSetList(fileSystem, head, target));
+        }
+    }
 }
