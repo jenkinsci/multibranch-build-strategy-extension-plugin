@@ -58,16 +58,22 @@ final class BranchBuildStrategyHelper {
 
     static SCMFileSystem buildSCMFileSystem(SCMSource source, SCMHead head, SCMRevision currRevision, SCM scm, SCMSourceOwner owner) throws IOException, InterruptedException {
         SCMFileSystem.Builder builder = new GitSCMFileSystem.BuilderImpl();
-        if (currRevision != null && !(currRevision instanceof AbstractGitSCMSource.SCMRevisionImpl)) {
-            return builder.build(source, head, new AbstractGitSCMSource.SCMRevisionImpl(head, currRevision.toString().substring(0, 40)));
-        } else {
+        if (currRevision == null || currRevision instanceof AbstractGitSCMSource.SCMRevisionImpl) {
             return builder.build(owner, scm, currRevision);
         }
+        String revision = currRevision.toString();
+        if (revision.length() < HASH_LENGTH) {
+            // Non-Git revisions (for example a Subversion revision number) are not commit hashes.
+            return builder.build(owner, scm, currRevision);
+        }
+        return builder.build(source, head, new AbstractGitSCMSource.SCMRevisionImpl(head, revision.substring(0, HASH_LENGTH)));
     }
 
     static List<GitChangeSet> getGitChangeSetList(SCMFileSystem fileSystem, SCMHead head, SCMRevision revision) throws IOException, InterruptedException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        if (revision != null && !(revision instanceof AbstractGitSCMSource.SCMRevisionImpl)) {
+        if (revision != null
+                && !(revision instanceof AbstractGitSCMSource.SCMRevisionImpl)
+                && revision.toString().length() >= HASH_LENGTH) {
             fileSystem.changesSince(new AbstractGitSCMSource.SCMRevisionImpl(head, revision.toString().substring(0, HASH_LENGTH)), out);
         } else {
             fileSystem.changesSince(revision, out);
